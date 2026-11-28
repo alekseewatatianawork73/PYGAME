@@ -9,10 +9,7 @@ pygame.init()
 # Начало новой игры
 def start_game():
     # берём из основной программы все нужные переменные
-    global game_state
-    global collisions
-    global distance
-    global player
+    global game_state, collisions, distance, player
 
     cars.empty()  # убираем все машины-препятствия
     all_cars.empty()  # убираем все машины из группы all_cars
