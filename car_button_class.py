@@ -36,7 +36,7 @@ BLUE = (0, 0, 255)
 # создаём игровое окно
 WIDTH, HEIGHT = 800, 586
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Гонка на дороге")
+pygame.display.set_caption("Cars")
 clock = pygame.time.Clock()
 font = pygame.font.SysFont("Arial", 28, bold=True, italic=True)
 
