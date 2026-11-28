@@ -1,5 +1,7 @@
 # Игра «Гонка на дороге»
 # Игрок управляет машиной стрелками вверх и вниз. По дороге едут другие машины. Нужно избегать столкновений.
+# После пяти столкновений игра заканчивается.
+# ============================================================
 import random
 import pygame
 from button import Button  # загружаем класс кнопки из файла button.py
@@ -9,7 +11,10 @@ pygame.init()
 # Начало новой игры
 def start_game():
     # берём из основной программы все нужные переменные
-    global game_state, collisions, distance, player
+    global game_state
+    global collisions
+    global distance
+    global player
 
     cars.empty()  # убираем все машины-препятствия
     all_cars.empty()  # убираем все машины из группы all_cars
@@ -33,7 +38,7 @@ BLUE = (0, 0, 255)
 # создаём игровое окно
 WIDTH, HEIGHT = 800, 586
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Cars")
+pygame.display.set_caption("Гонка на дороге")
 clock = pygame.time.Clock()
 font = pygame.font.SysFont("Arial", 28, bold=True, italic=True)
 
@@ -88,12 +93,16 @@ class PlayerCar(pygame.sprite.Sprite):
             self.rect.bottom = HEIGHT
 
 
+# Кнопка «Начать игру» в начальном меню
+start_button = Button(pos_center=(WIDTH // 2, HEIGHT // 2), width=300, height=100, image="images/button.png", text="НАЧАТЬ ИГРУ", sound="click.mp3")
 # Кнопка «Продолжить игру» в паузе.
 continue_button = Button(pos_center=(WIDTH // 2, HEIGHT // 2 - 100), width=300, height=100, image="images/button.png", text="ПРОДОЛЖИТЬ", sound="click.mp3")
 # Кнопка «Сменить машину» в паузе.
 change_car_button = Button(pos_center=(WIDTH // 2, HEIGHT // 2), width=300, height=100, image="images/button.png", text="СМЕНИТЬ МАШИНУ", sound="click.mp3")
 # Кнопка «Начать заново» в паузе.
 restart_button = Button(pos_center=(WIDTH // 2, HEIGHT // 2 + 100), width=300, height=100, image="images/button.png", text="НАЧАТЬ ЗАНОВО", sound="click.mp3")
+# Кнопка «Начать заново» на экране проигрыша.
+game_over_button = Button(pos_center=(WIDTH // 2, HEIGHT // 2 + 150), width=300, height=100, image="images/button.png", text="НАЧАТЬ ЗАНОВО", sound="click.mp3")
 
 player = PlayerCar(player_image_1)  # создаём машину игрока (пока используем 1 картинку)
 
@@ -103,14 +112,18 @@ INCREASE_DISTANCE = pygame.event.custom_type()  # собственное соб�
 pygame.time.set_timer(SPAWN_CAR, 800)  # новая машина появляется каждые 800 миллисекунд.
 pygame.time.set_timer(INCREASE_DISTANCE, 500)  # дистанция увеличивается каждые 500 миллисекунд.
 
+result_text = font.render("", True, BLACK)  # сообщение с результатом игры (счёт)
+MAX_COLLISIONS = 5  # сколько столкновений можно пережить
 collisions = 0  # текущее количество столкновений
 distance = 0  # преодоленное расстояние (счёт игры)
 road_x = 0  # координата для имитации движения (дорога двигается влево)
 
 # Состояния игры
+MENU = "menu"  # начало игры (меню)
 GAME = "game"  # процесс игры
 PAUSE = "pause"  # поставили на паузу (пробел)
-game_state = GAME  # текущее состояние (в начале сразу идёт игра)
+GAME_OVER = "game_over"  # конец игры
+game_state = MENU  # текущее состояние (в начале открывается меню)
 
 # игровой цикл
 run = True
@@ -134,12 +147,18 @@ while run:
                 # отключаем таймеры, чтобы машины не появлялись во время паузы
                 pygame.time.set_timer(SPAWN_CAR, 0)
                 pygame.time.set_timer(INCREASE_DISTANCE, 0)
-                game_state = PAUSE  # Переходим на экран паузы.
+                game_state = PAUSE  # переходим на экран паузы
 
         # если нажата левая кнопка мыши, проверяем пересечение с кнопками
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            # В меню
+            if game_state == MENU:
+                if start_button.is_clicked(event.pos):
+                    start_button.play_sound()
+                    start_game()
+
             # В паузе
-            if game_state == PAUSE:
+            elif game_state == PAUSE:
                 if continue_button.is_clicked(event.pos):  # если нажали "Продолжить игру"
                     continue_button.play_sound()
                     # включаем таймеры снова
@@ -157,6 +176,12 @@ while run:
                     restart_button.play_sound()
                     start_game()
 
+            # Если конец игры
+            elif game_state == GAME_OVER:
+                if game_over_button.is_clicked(event.pos):
+                    game_over_button.play_sound()
+                    start_game()
+
         # появление новой машины-препятствия (событие SPAWN_CAR)
         if event.type == SPAWN_CAR and game_state == GAME:
             Car(random.randint(50, HEIGHT - 50), random.choice(car_images), cars)
@@ -170,15 +195,28 @@ while run:
         # Проверяем столкновение игрока с машинами (удаляем препятствия при столкновении => True)
         if pygame.sprite.spritecollide(player, cars, True):
             collisions += 1
+            # если столкновений больше 5, игра заканчивается
+            if collisions >= MAX_COLLISIONS:
+                # отключаем таймеры
+                pygame.time.set_timer(SPAWN_CAR, 0)
+                pygame.time.set_timer(INCREASE_DISTANCE, 0)
+                result_text = font.render(f"ТВОЙ РЕЗУЛЬТАТ: {distance} М", True, BLACK)  # обновляем результат игрока
+                game_state = GAME_OVER  # переходим на экран проигрыша
 
     # рисуем нужный экран в зависимости от состояния игры
-    if game_state == GAME:
+    if game_state == MENU:
+        screen.fill((20, 20, 40))
+        title = font.render("ГОНКА НА ДОРОГЕ", True, WHITE)
+        title_rect = title.get_rect(center=(WIDTH // 2, 120))
+        screen.blit(title, title_rect)
+        start_button.draw(screen)
+    elif game_state == GAME:
         # рисуем дорогу два раза для имитации движения игрока
         screen.blit(road, (road_x, 0))
         screen.blit(road, (WIDTH + road_x, 0))
         all_cars.draw(screen)  # рисуем все машины
         # надписи о столкновениях и пройденном расстоянии
-        collisions_text = font.render(f"Столкновения: {collisions}/?", True, BLACK)
+        collisions_text = font.render(f"Столкновения: {collisions}/{MAX_COLLISIONS}", True, BLACK)
         distance_text = font.render(f"Дистанция: {distance} м", True, BLACK)
         screen.blit(collisions_text, (WIDTH - 280, 10))
         screen.blit(distance_text, (10, 10))
@@ -196,6 +234,16 @@ while run:
         continue_button.draw(screen)
         change_car_button.draw(screen)
         restart_button.draw(screen)
+    elif game_state == GAME_OVER:
+        screen.fill((230, 230, 230))  # заливка фона
+        # надпись «GAME OVER»
+        game_over_text = font.render("GAME OVER", True, BLACK)
+        game_over_rect = game_over_text.get_rect(center=(WIDTH // 2, 150))
+        screen.blit(game_over_text, game_over_rect)
+        # надпись о результате игры
+        result_rect = result_text.get_rect(center=(WIDTH // 2, 250))
+        screen.blit(result_text, result_rect)
+        game_over_button.draw(screen)  # кнопка "Начать заново"
 
     pygame.display.flip()  # обновляем кадр
 
