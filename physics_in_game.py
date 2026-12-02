@@ -49,7 +49,7 @@ class Cat(pg.sprite.Sprite):
     def __init__(self, image):
         super().__init__()
         self.image = image
-        self.rect = self.image.get_rect(center=(WIDTH // 2, HEIGHT - 60))  # начальное положение - в середине экрана на земле
+        self.rect = self.image.get_rect(center=(WIDTH // 2, GROUND_Y))  # начальное положение - в середине экрана на земле
         self.add(all_sprites)
         self.vx = 0  # скорость за кадр по оси X
         self.vy = 0  # скорость за кадр по оси Y
