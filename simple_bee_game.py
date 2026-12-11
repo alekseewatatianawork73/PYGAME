@@ -11,53 +11,57 @@ BLUE = (0, 0, 255)
 w, h = 1200, 800
 screen = pygame.display.set_mode((w, h))
 pygame.display.set_caption('Bee Game')
+clock = pygame.time.Clock()
 
-bg = pygame.image.load('images/bg.png')  # установка фона
-bee = pygame.image.load('images/bee.png')  # размер: 100x92
-bee_width, bee_height = bee.get_size()
+bg = pygame.image.load('images/bg.png')
+bee = pygame.image.load('images/bee.png')
 
 
-class Bee:
+class Bee(pygame.sprite.Sprite):
     def __init__(self, image, width, height):
-        self.x = w // 2 - width // 2
-        self.y = h // 2 - height // 2
-        self.x_step, self.y_step = 0, -5
-        self.player = image
-        self.image = self.player
+        super().__init__()
+        self.current_character = image
+        self.x_step, self.y_step = 0, -3
+        self.image = image
+        self.angle = 0
         self.alive = True
-        self.rect = self.image.get_rect(topleft=(self.x, self.y))
+        self.rect = self.image.get_rect(topleft=(w // 2 - width // 2, h // 2 - height // 2))
 
     def update(self):
         p = pygame.key.get_pressed()
         if p[pygame.K_LEFT]:
             self.x_step, self.y_step = -3, 0
-            self.image = pygame.transform.rotate(self.player, 90)
+            self.angle = 90
         elif p[pygame.K_RIGHT]:
             self.x_step, self.y_step = 3, 0
-            self.image = pygame.transform.rotate(self.player, -90)
+            self.angle = -90
         elif p[pygame.K_UP]:
             self.x_step, self.y_step = 0, -3
-            self.image = self.player
+            self.angle = 0
         elif p[pygame.K_DOWN]:
             self.x_step, self.y_step = 0, 3
-            self.image = pygame.transform.rotate(self.player, 180)
+            self.angle = 180
 
-        self.x += self.x_step
-        self.y += self.y_step
-        if not (0 < self.x < w and 0 < self.y < h):
+        self.rect.x += self.x_step
+        self.rect.y += self.y_step
+        self.image = pygame.transform.rotate(self.current_character, self.angle)
+
+        if not (0 < self.rect.x < w and 0 < self.rect.y < h):
             self.alive = False
 
     def draw(self):
-        screen.blit(self.image, (self.x, self.y))
+        screen.blit(self.image, self.rect)
 
 
-clock = pygame.time.Clock()
+
 
 danger = pygame.image.load('images/danger.png')
-rects = [(0, 0), (200, 500), (800, 300)]
-big_danger = None   # увеличенная картинка для экрана проигрыша
+rects = []
+for x, y in [(0, 0), (200, 500), (800, 300)]:
+    rects.append(pygame.Rect(x, y, danger.get_width(), danger.get_height()))
+big_danger = pygame.transform.scale(danger, (w, h))   # увеличенная картинка для экрана проигрыша
 
-player = Bee(bee, bee_width, bee_height)
+player = Bee(bee, 100, 92)
 run = True
 game_over = False
 
@@ -72,17 +76,14 @@ while run:
             run = False
 
     if not game_over:
+        for rct in rects:
+            screen.blit(danger, rct)
         player.update()
         if not player.alive:
             game_over = True
         for rct in rects:
-            rct = danger.get_rect(topleft=rct)
-            screen.blit(danger, rct)
             if rct.colliderect(player.rect):
                 game_over = True
-                big_danger = pygame.transform.scale(danger, (w, h))  # один раз
-
-    if not game_over:
         player.draw()
     else:
         screen.blit(big_danger, (0, 0))
