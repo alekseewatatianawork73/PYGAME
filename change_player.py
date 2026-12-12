@@ -109,7 +109,7 @@ while run:
         # если нажата левая кнопка мыши
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             # проверяем, что курсор попал на кнопку
-            if button.is_clicked(pygame.mouse.get_pos()):
+            if button.is_clicked(event.pos):
                 panel_open = not panel_open  # меняем состояние панели (открыта/закрыта)
             # если панель уже открыта, проверяем столкновение курсора с картинками
             elif panel_open:
