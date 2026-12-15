@@ -51,6 +51,7 @@ class Player(pygame.sprite.Sprite):
         self.rect.y += self.y_step
         # поворачиваем картинку в зависимости от текущего направления angle
         self.image = pygame.transform.rotate(self.current_character, self.angle)
+        self.rect = self.image.get_rect(center=self.rect.center)
         # проверка на выход за границы экрана
         if not (0 < self.rect.x < w and 0 < self.rect.y < h):
             self.alive = False
