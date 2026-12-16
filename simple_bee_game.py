@@ -66,6 +66,7 @@ for x, y in [(0, 0), (200, 500), (800, 300)]:
 big_danger = pygame.transform.scale(danger, (w, h))   # увеличенная картинка для экрана проигрыша
 
 player = Player(bee, 100, 92)  # игрок
+
 game_over = False  # игра пока не закончена
 run = True
 while run:
