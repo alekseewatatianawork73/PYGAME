@@ -9,7 +9,6 @@ WHITE = (255, 255, 255)
 w, h = 1200, 700
 screen = pygame.display.set_mode((w, h))
 pygame.display.set_caption('Player animation')
-
 clock = pygame.time.Clock()  # таймер игры
 font = pygame.font.SysFont('Courier', 35, bold=True)  # шрифт для надписей в игре
 
@@ -60,25 +59,25 @@ class Player(pygame.sprite.Sprite):
     # метод для обновления положения игрока
     def update(self):
         self.frame += 1  # применили update => один кадр в игре сменился (один шаг игрового цикла выполнился)
-        
+
         # если мы в прыжке
         if self.jump:
             # меняем движение каждые 7 кадров в игре (иначе мы будем менять картинки по fps - это 60 раз в секунду)
             if self.frame == 7:
                 self.index += 1  # переходим к следующей картинке
                 self.frame = 0  # обнуляем кол-во прошедших со смены картинки кадров
-                
+
             # если дошли до последней картинки - прыжок завершился
             if self.index > self.count_j - 1:
                 self.index = 0  # возвращаемся к первому движению на картинке
                 self.jump = False  # выходим из состояния прыжка
-                
+
             # если не дошли - прыжок продолжается => обновляем картинку игрока
             else:
                 self.image = self.jump_images.subsurface(pygame.Rect(self.index * 215, 0, 210, 196))  # вырезаем из ленты картинку-движение под номером self.index размером 210x196 (расстояние между картинками примерно 215px)
                 self.image = pygame.transform.scale(self.image, (self.w, self.h))  # приводим к размеру игрока
                 self.rect = self.image.get_rect(center=(w // 2, GROUND_Y - self.h // 2 - 50))  # обновляем прямоугольную область игрока
-        
+
         # если мы не в прыжке
         else:
             # меняем движение каждые 3 кадра в игре (то есть бег выглядит быстрее, чем прыжок)
@@ -121,7 +120,7 @@ while run:
         if event.type == WATER:
             puddles.append(pygame.Rect(w, GROUND_Y, puddle.get_width(), puddle.get_height()))  # создаём лужу за правой границей экрана (в координате w)
             pygame.time.set_timer(WATER, random.randint(1500, 3500))  # следующая лужа появится через случайное количество секунд (от 1,5 до 3,5 сек)
-        
+
         # при нажатии на пробел выполняется прыжок (только если игра ещё не завершилась)
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not game_over:
             player.do_jump()
@@ -129,22 +128,23 @@ while run:
     # если игра ещё не завершилась
     if not game_over:
         player.update()  # обновляем положение игрока на экране
-        
+
         # имитация движения (двигаем фон)
         bg_x -= game_speed
         if bg_x <= -w:
             bg_x = 0
-        
+
         # перебираем области луж
         for p in puddles:
             p.x -= game_speed  # лужи перемещаются влево со скоростью фона вместе с землёй и небом (имитация движения игрока)
             # если лужа скрылась за левой границей экрана - её можно удалить из списка
             if p.right < 0:
                 puddles.remove(p)
-                
+
             # проверяем попадание на лужу, если мы не находимся в прыжке
             if not player.jump:
-                if player.rect.colliderect(p):
+                p_zone = pygame.Rect(p.x, p.y - 10, p.w, p.h + 10)  # учитываем 10px над лужей
+                if player.rect.colliderect(p_zone):
                     game_over = True
 
         # рисуем два фона и две земли друг за другом для имитации движения
@@ -152,12 +152,12 @@ while run:
         screen.blit(bg, (bg_x + w, 0))
         screen.blit(ground, (bg_x, GROUND_Y))
         screen.blit(ground, (bg_x + w, GROUND_Y))
-        
+
         # рисуем лужи puddle в областях из списка для луж puddles
         for p in puddles:
             screen.blit(puddle, p)
         player.draw(screen)  # рисуем игрока
-    
+
     # если проиграли, рисуем только неподвижный фон (небо, землю) и надпись Game Over!
     else:
         screen.blit(bg, (0, 0))
